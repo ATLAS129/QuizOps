@@ -6,6 +6,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { DeckModule } from './modules/decks/deck.module.js';
 import { CardModule } from './modules/cards/card.module.js';
 import { UserModule } from './modules/users/user.module.js';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -18,6 +20,20 @@ import { UserModule } from './modules/users/user.module.js';
     DeckModule,
     CardModule,
     UserModule,
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 50,
+        },
+      ],
+    }),
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}
