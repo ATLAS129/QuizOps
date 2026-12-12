@@ -5,7 +5,9 @@ import { type LoginUserDto } from './dto/login-user.dto.js';
 import { type Response } from 'express';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard.js';
 import { JwtAccessGuard } from './guards/jwt-access.guard.js';
+import { SkipThrottle } from '@nestjs/throttler';
 
+@SkipThrottle({ strict: false })
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

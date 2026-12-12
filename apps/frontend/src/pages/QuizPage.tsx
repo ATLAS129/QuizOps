@@ -11,7 +11,7 @@ import {
 import { useNavigate, useParams } from "react-router";
 import { useGetCardsFromDeck, useUpdateDeck } from "../hooks/useDecks";
 import { formatTime } from "../lib/formatTime";
-import LoadingSpinner from "../components/LoadingSpinner";
+import { QuizPageSkeleton } from "../components/PageSkeletons";
 
 type Card = {
   id: string;
@@ -142,7 +142,7 @@ const QuizPage = () => {
     });
   };
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <QuizPageSkeleton />;
 
   if (isError) {
     console.log(error);

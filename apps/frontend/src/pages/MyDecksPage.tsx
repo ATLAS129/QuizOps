@@ -3,7 +3,7 @@ import {
   useGetAllUserDecks,
   useUpdateDeck,
 } from "../hooks/useDecks";
-import LoadingSpinner from "../components/LoadingSpinner";
+import { MyDecksPageSkeleton } from "../components/PageSkeletons";
 import { Link, useParams } from "react-router";
 import { FaPlay, FaRegEdit } from "react-icons/fa";
 import { formatTime } from "../lib/formatTime";
@@ -29,7 +29,7 @@ const MyDecksPage = () => {
   const { mutate: updateDeck, isPending } = useUpdateDeck();
 
   if (isDecksLoading) {
-    return <LoadingSpinner />;
+    return <MyDecksPageSkeleton />;
   }
 
   return (

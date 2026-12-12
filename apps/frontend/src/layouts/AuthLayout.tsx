@@ -1,5 +1,4 @@
 import { Navigate, Outlet } from "react-router";
-import LoadingSpinner from "../components/LoadingSpinner";
 
 const AuthLayout = ({
   isAuthenticated,
@@ -8,7 +7,7 @@ const AuthLayout = ({
   isAuthenticated: boolean;
   isLoading: boolean;
 }) => {
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return null;
   if (isAuthenticated) return <Navigate to="/" replace />;
 
   return (

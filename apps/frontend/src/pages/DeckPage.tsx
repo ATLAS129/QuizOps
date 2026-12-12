@@ -9,7 +9,7 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 import { formatTime } from "../lib/formatTime";
-import LoadingSpinner from "../components/LoadingSpinner";
+import { DeckPageSkeleton } from "../components/PageSkeletons";
 import {
   useGenerateMoreCards,
   useGetDeckHistory,
@@ -56,7 +56,7 @@ const DeckPage = () => {
     useGetDeckHistory(deckId ?? "");
   const generateMoreCardsMutation = useGenerateMoreCards();
 
-  if (isDeckLoading) return <LoadingSpinner />;
+  if (isDeckLoading) return <DeckPageSkeleton />;
 
   if (isDeckError || !deck) {
     return (

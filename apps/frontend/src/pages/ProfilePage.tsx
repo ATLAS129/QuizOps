@@ -1,7 +1,7 @@
 import { useParams } from "react-router";
 import { useCurrentUser } from "../hooks/useAuth";
 import { useGetAllUserDecks } from "../hooks/useDecks";
-import LoadingSpinner from "../components/LoadingSpinner";
+import { ProfilePageSkeleton } from "../components/PageSkeletons";
 import ProfilePageComponent from "../components/ProfilePageComponent";
 
 const ProfilePage = () => {
@@ -14,7 +14,7 @@ const ProfilePage = () => {
   const recentDecks = Array.isArray(decks) ? decks.slice(0, 3) : [];
 
   if (isUserLoading || isDecksLoading) {
-    return <LoadingSpinner />;
+    return <ProfilePageSkeleton />;
   }
 
   return (

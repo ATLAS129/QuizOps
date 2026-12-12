@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FaSearch } from "react-icons/fa";
 import { useGetAllDecks } from "../hooks/useDecks";
-import LoadingSpinner from "../components/LoadingSpinner";
+import { ExplorePageSkeleton } from "../components/PageSkeletons";
 import { useCurrentUser } from "../hooks/useAuth";
 
 type ExploreDeck = {
@@ -54,7 +54,7 @@ const ExplorePage = () => {
     );
   }, [decks, search, sort]);
 
-  if (isLoading) return <LoadingSpinner />;
+  if (isLoading) return <ExplorePageSkeleton />;
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 py-6 text-left">
