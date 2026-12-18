@@ -1,17 +1,18 @@
 export async function apiFetch(path: string, options: any = {}) {
-  const headers = new Headers(options.headers || {});
+  const { skipAuthRefresh = false, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers || {});
   const baseUrl = import.meta.env.VITE_BASE_URL;
 
-  if (!(options.body instanceof FormData)) {
+  if (!(fetchOptions.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
 
   const doFetch = () =>
     fetch(`${baseUrl}${path}`, {
-      ...options,
+      ...fetchOptions,
       credentials: "include",
       headers,
-      body: options.body,
+      body: fetchOptions.body,
     });
 
   const res = await doFetch();
@@ -31,7 +32,7 @@ export async function apiFetch(path: string, options: any = {}) {
   };
 
   if (!res.ok) {
-    if (res.status === 401) {
+    if (res.status === 401 && !skipAuthRefresh) {
       const refreshRes = await fetch(`${baseUrl}/auth/refresh`, {
         method: "POST",
         credentials: "include",

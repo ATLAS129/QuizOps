@@ -113,6 +113,7 @@ export class DeckService {
   }
 
   async createDeck(
+    apiKey: string | undefined,
     userId,
     title,
     pdf,
@@ -124,14 +125,22 @@ export class DeckService {
     extraOptions: string[] | undefined = undefined,
   ) {
     try {
-      const AIResponse = (await this.aiService.generateCards(pdf, prompt, url, {
-        difficulty: difficulty as 'Mixed' | 'Easy' | 'Medium' | 'Hard',
-        numberOfQuestions: numberOfQuestions as '5' | '10' | '15' | '20',
-        questionType: questionType as
-          'Mixed' | 'Multiple choice' | 'True / False',
-        extraOptions,
-      })) as { title: string; cards: any[] };
-      await this.prisma.deck.create({
+      const AIResponse = await this.aiService.generateCards(
+        apiKey,
+        pdf,
+        prompt ?? '',
+        url ?? '',
+        {
+          difficulty: difficulty as 'Mixed' | 'Easy' | 'Medium' | 'Hard',
+          numberOfQuestions: numberOfQuestions as '5' | '10' | '15' | '20',
+          questionType: questionType as
+            | 'Mixed'
+            | 'Multiple choice'
+            | 'True / False',
+          extraOptions,
+        },
+      );
+      const createdDeck = await this.prisma.deck.create({
         data: {
           title: (title ? title : AIResponse.title) as string,
           sourcePrompt: prompt || null,
@@ -147,7 +156,53 @@ export class DeckService {
             },
           },
         },
+        select: {
+          id: true,
+          title: true,
+        },
       });
+      return {
+        ...AIResponse,
+        id: createdDeck.id,
+        title: createdDeck.title,
+      };
+    } catch (err: unknown) {
+      if (err instanceof HttpException) {
+        throw err;
+      }
+
+      const error = err as Error;
+      console.log(error);
+      throw new InternalServerErrorException(error.message);
+    }
+  }
+
+  async generateGuestDeck(
+    apiKey: string | undefined,
+    pdf: Express.Multer.File | undefined,
+    prompt: string | undefined,
+    url: string | undefined,
+    difficulty = 'Mixed',
+    numberOfQuestions = '5',
+    questionType = 'Multiple choice',
+    extraOptions: string[] | undefined = undefined,
+  ) {
+    try {
+      const AIResponse = await this.aiService.generateCards(
+        apiKey,
+        pdf,
+        prompt ?? '',
+        url ?? '',
+        {
+          difficulty: difficulty as 'Mixed' | 'Easy' | 'Medium' | 'Hard',
+          numberOfQuestions: numberOfQuestions as '5' | '10' | '15' | '20',
+          questionType: questionType as
+            | 'Mixed'
+            | 'Multiple choice'
+            | 'True / False',
+          extraOptions,
+        },
+      );
       return AIResponse;
     } catch (err: unknown) {
       if (err instanceof HttpException) {
@@ -160,7 +215,11 @@ export class DeckService {
     }
   }
 
-  async generateMoreCards(deckId: string, userId: string) {
+  async generateMoreCards(
+    apiKey: string | undefined,
+    deckId: string,
+    userId: string,
+  ) {
     try {
       const deck = await this.prisma.deck.findFirst({
         where: { id: deckId, userId },
@@ -179,6 +238,7 @@ export class DeckService {
       }
 
       const AIResponse = await this.aiService.generateCards(
+        apiKey,
         undefined,
         deck.sourcePrompt ?? '',
         deck.sourceUrl ?? '',

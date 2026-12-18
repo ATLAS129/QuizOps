@@ -1,6 +1,12 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FaArrowUpRightFromSquare, FaFilePdf, FaPlus } from "react-icons/fa6";
-import { useCreateDeck } from "../hooks/useDecks";
+import { FiKey } from "react-icons/fi";
+import { useNavigate } from "react-router";
+import { useSettingsModal } from "../context/SettingsContext";
+import { useCurrentUser } from "../hooks/useAuth";
+import { useCreateDeck, useGenerateGuestDeck } from "../hooks/useDecks";
+import { useGeminiApiKey } from "../hooks/useGeminiApiKey";
+import { saveGuestQuiz } from "../lib/guestQuiz";
 import LoadingSpinner from "./LoadingSpinner";
 
 export interface deckInterface {
@@ -11,6 +17,7 @@ export interface deckInterface {
 }
 
 const CreatePageComponent = () => {
+  const navigate = useNavigate();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dragCounterRef = useRef(0);
@@ -22,7 +29,14 @@ const CreatePageComponent = () => {
     null,
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const { mutate: createDeck, isPending: isCreating } = useCreateDeck();
+  const { data: currentUser, isError: isAuthError } = useCurrentUser();
+  const isAuthenticated = Boolean(currentUser && !isAuthError);
+  const { hasApiKey } = useGeminiApiKey();
+  const { openSettings } = useSettingsModal();
+  const { mutate: createDeck, isPending: isCreatingDeck } = useCreateDeck();
+  const { mutate: generateGuestDeck, isPending: isGeneratingGuest } =
+    useGenerateGuestDeck();
+  const isCreating = isCreatingDeck || isGeneratingGuest;
 
   const [numberOfQuestions, setNumberOfQuestions] = useState<
     "5" | "10" | "15" | "20"
@@ -90,6 +104,12 @@ const CreatePageComponent = () => {
   };
 
   const handleCreateDeck = () => {
+    if (!hasApiKey) {
+      setErrorMessage("Please add your Gemini API key in Settings first.");
+      openSettings();
+      return;
+    }
+
     if (!url.trim() && !prompt.trim() && !pdfFile) {
       setErrorMessage("Please provide a URL, prompt, or PDF file.");
       return;
@@ -97,27 +117,46 @@ const CreatePageComponent = () => {
 
     setErrorMessage(null);
 
-    createDeck(
-      {
-        url: url.trim() || undefined,
-        prompt: prompt.trim() || undefined,
-        file: pdfFile,
-        questionType: questionType || undefined,
-        difficulty: difficulty || undefined,
-        numberOfQuestions: numberOfQuestions || undefined,
-      },
-      {
-        onSuccess: () => {
+    const payload = {
+      url: url.trim() || undefined,
+      prompt: prompt.trim() || undefined,
+      file: pdfFile,
+      questionType: questionType || undefined,
+      difficulty: difficulty || undefined,
+      numberOfQuestions: numberOfQuestions || undefined,
+    };
+
+    const handleError = (error: any) => {
+      setErrorMessage(error?.message || "Unable to create deck.");
+    };
+
+    if (isAuthenticated) {
+      createDeck(payload, {
+        onSuccess: (created: { id?: string }) => {
           setUrl("");
           setPrompt("");
           setPdfFile(null);
           setErrorMessage(null);
+          if (created?.id) {
+            navigate(`/deck/${created.id}`);
+          }
         },
-        onError: (error: any) => {
-          setErrorMessage(error?.message || "Unable to create deck.");
-        },
+        onError: handleError,
+      });
+      return;
+    }
+
+    generateGuestDeck(payload, {
+      onSuccess: (generated) => {
+        saveGuestQuiz(generated);
+        setUrl("");
+        setPrompt("");
+        setPdfFile(null);
+        setErrorMessage(null);
+        navigate("/quiz/guest");
       },
-    );
+      onError: handleError,
+    });
   };
 
   if (isCreating) return <LoadingSpinner />;
@@ -127,6 +166,30 @@ const CreatePageComponent = () => {
       <div className="mx-auto w-full max-w-5xl">
         {/* Main card */}
         <div className="overflow-hidden rounded-4xl bg-bg-surface p-3">
+          {!hasApiKey && (
+            <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-accent-primary/30 bg-accent-primary/10 px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <FiKey className="mt-0.5 size-5 shrink-0 text-accent-primary" />
+                <div>
+                  <p className="text-sm font-semibold text-text-primary">
+                    Gemini API key required
+                  </p>
+                  <p className="mt-0.5 text-xs text-text-muted">
+                    Add your own Gemini API key in Settings to generate quizzes.
+                    It is stored only in your browser.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openSettings}
+                className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-accent-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-hover"
+              >
+                Open Settings
+              </button>
+            </div>
+          )}
+
           {/* STEP 1 */}
           <section className="flex flex-col items-center">
             {/* PDF upload */}
@@ -502,27 +565,39 @@ const CreatePageComponent = () => {
             </div>
           </section>
 
-          <section className="flex justify-end border-t border-bg-surface-hover pt-5">
-            <button
-              type="button"
-              disabled={isCreating}
-              onClick={handleCreateDeck}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent-primary px-10 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              {isCreating ? (
-                <>
-                  <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  Creating…
-                </>
-              ) : (
-                "Generate quiz"
-              )}
-            </button>
+          <section className="flex flex-col gap-3 border-t border-bg-surface-hover pt-5">
             {errorMessage && (
-              <p role="alert" className="mt-3 text-sm text-rose-400">
+              <p role="alert" className="text-right text-sm text-rose-400">
                 {errorMessage}
               </p>
             )}
+            <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+              <p className="text-left text-xs text-text-muted">
+                {isAuthenticated
+                  ? "Generated quizzes are saved to your account."
+                  : "Not signed in? Your quiz will open right away in this browser without saving to an account."}
+              </p>
+              <button
+                type="button"
+                disabled={isCreating || !hasApiKey}
+                onClick={handleCreateDeck}
+                title={
+                  hasApiKey
+                    ? "Generate quiz"
+                    : "Add your Gemini API key in Settings first"
+                }
+                className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-primary px-10 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              >
+                {isCreating ? (
+                  <>
+                    <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    Creating…
+                  </>
+                ) : (
+                  "Generate quiz"
+                )}
+              </button>
+            </div>
           </section>
         </div>
       </div>

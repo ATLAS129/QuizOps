@@ -10,6 +10,8 @@ import {
 } from "react-icons/fa";
 import { formatTime } from "../lib/formatTime";
 import { DeckPageSkeleton } from "../components/PageSkeletons";
+import { useSettingsModal } from "../context/SettingsContext";
+import { useGeminiApiKey } from "../hooks/useGeminiApiKey";
 import {
   useGenerateMoreCards,
   useGetDeckHistory,
@@ -54,6 +56,8 @@ const DeckPage = () => {
   } = useGetOneDeck(deckId ?? "");
   const { data: fetchedHistory = [], isError: isHistoryError } =
     useGetDeckHistory(deckId ?? "");
+  const { hasApiKey } = useGeminiApiKey();
+  const { openSettings } = useSettingsModal();
   const generateMoreCardsMutation = useGenerateMoreCards();
 
   if (isDeckLoading) return <DeckPageSkeleton />;
@@ -139,13 +143,23 @@ const DeckPage = () => {
           </Link>
           <button
             type="button"
-            disabled={!canGenerateMore || generateMoreCardsMutation.isPending}
+            disabled={
+              !canGenerateMore ||
+              !hasApiKey ||
+              generateMoreCardsMutation.isPending
+            }
             title={
-              canGenerateMore
-                ? "Generate five more questions"
-                : "Only available for decks created with a prompt or URL"
+              !canGenerateMore
+                ? "Only available for decks created with a prompt or URL"
+                : !hasApiKey
+                  ? "Add your Gemini API key in Settings first"
+                  : "Generate five more questions"
             }
             onClick={() => {
+              if (!hasApiKey) {
+                openSettings();
+                return;
+              }
               if (canGenerateMore) {
                 generateMoreCardsMutation.mutate(typedDeck.id);
               }
@@ -159,6 +173,21 @@ const DeckPage = () => {
           </button>
         </div>
       </section>
+
+      {canGenerateMore && !hasApiKey && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-accent-primary/25 bg-accent-primary/5 px-4 py-3 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            Add your Gemini API key in Settings to generate more questions.
+          </span>
+          <button
+            type="button"
+            onClick={openSettings}
+            className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-medium text-white transition hover:bg-accent-hover"
+          >
+            Open Settings
+          </button>
+        </div>
+      )}
 
       {generateMoreCardsMutation.isError && (
         <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 px-4 py-3 text-sm text-rose-500">

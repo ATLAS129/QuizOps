@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   ParseIntPipe,
   Patch,
@@ -70,6 +71,38 @@ export class DeckController {
     return this.cardService.getCardsFromDeck(deckId);
   }
 
+  private parseExtraOptions(extraOptions: CreateDeckDto['extraOptions']) {
+    return typeof extraOptions === 'string'
+      ? JSON.parse(extraOptions)
+      : extraOptions;
+  }
+
+  @Post('generate')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: {
+        fileSize: 50 * 1024 * 1024,
+      },
+    }),
+  )
+  async generateGuestDeck(
+    @Headers('x-gemini-api-key') geminiApiKey: string | undefined,
+    @Body() dto: CreateDeckDto,
+    @UploadedFile() pdf?: Express.Multer.File,
+  ) {
+    return this.deckService.generateGuestDeck(
+      geminiApiKey,
+      pdf,
+      dto?.prompt,
+      dto?.url,
+      dto?.difficulty,
+      dto?.numberOfQuestions,
+      dto?.questionType,
+      this.parseExtraOptions(dto.extraOptions),
+    );
+  }
+
   @Post()
   @UseGuards(JwtAccessGuard)
   @UseInterceptors(
@@ -81,16 +114,13 @@ export class DeckController {
     }),
   )
   async createDeck(
+    @Headers('x-gemini-api-key') geminiApiKey: string | undefined,
     @Req() req: any,
     @Body() dto: CreateDeckDto,
     @UploadedFile() pdf?: Express.Multer.File,
   ) {
-    const extraOptions =
-      typeof dto.extraOptions === 'string'
-        ? JSON.parse(dto.extraOptions)
-        : dto.extraOptions;
-
     return this.deckService.createDeck(
+      geminiApiKey,
       req.user.id,
       dto.title,
       pdf,
@@ -99,14 +129,22 @@ export class DeckController {
       dto?.difficulty,
       dto?.numberOfQuestions,
       dto?.questionType,
-      extraOptions,
+      this.parseExtraOptions(dto.extraOptions),
     );
   }
 
   @UseGuards(JwtAccessGuard)
   @Post(':id/more')
-  async generateMoreCards(@Req() req: any, @Param('id') deckId: string) {
-    return this.deckService.generateMoreCards(deckId, req.user.id);
+  async generateMoreCards(
+    @Headers('x-gemini-api-key') geminiApiKey: string | undefined,
+    @Req() req: any,
+    @Param('id') deckId: string,
+  ) {
+    return this.deckService.generateMoreCards(
+      geminiApiKey,
+      deckId,
+      req.user.id,
+    );
   }
 
   @UseGuards(JwtAccessGuard)

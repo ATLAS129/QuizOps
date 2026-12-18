@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -51,13 +52,9 @@ const AiConfig = z.object({
 
 @Injectable()
 export class AiService {
-  private ai: GoogleGenAI;
   private model: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.ai = new GoogleGenAI({
-      apiKey: this.configService.getOrThrow('GEMINI_API_KEY'),
-    });
     this.model = this.configService.get<string>(
       'GEMINI_MODEL',
       'gemini-3.1-flash-lite',
@@ -65,6 +62,7 @@ export class AiService {
   }
 
   async generateCards(
+    apiKey: string | undefined,
     pdf: Express.Multer.File | undefined,
     prompt: string,
     url: string,
@@ -81,6 +79,14 @@ export class AiService {
       explanation: string;
     }> = [],
   ) {
+    const trimmedApiKey = apiKey?.trim();
+    if (!trimmedApiKey) {
+      throw new BadRequestException(
+        'Gemini API key is required. Add your API key in Settings.',
+      );
+    }
+
+    const ai = new GoogleGenAI({ apiKey: trimmedApiKey });
     type InputContent =
       { inlineData: { data: string; mimeType: 'application/pdf' } } | string;
 
@@ -120,7 +126,7 @@ ${JSON.stringify(previousCards)}
     let response: GenerateContentResponse;
     const questionCount = Number(options.numberOfQuestions);
     try {
-      response = await this.ai.models.generateContent({
+      response = await ai.models.generateContent({
         model: this.model,
         contents: content,
         config: {
@@ -143,11 +149,28 @@ ${JSON.stringify(previousCards)}
         typeof error === 'object' && error !== null && 'status' in error
           ? error.status
           : undefined;
+      const message =
+        typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        typeof error.message === 'string'
+          ? error.message
+          : '';
 
       if (status === 429) {
         throw new HttpException(
           'Gemini API quota exceeded. Check your Gemini API plan and billing details.',
           HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+
+      if (
+        status === 401 ||
+        status === 403 ||
+        (status === 400 && /api[_ ]?key/i.test(message))
+      ) {
+        throw new BadRequestException(
+          'Invalid Gemini API key. Please check your key in Settings.',
         );
       }
 

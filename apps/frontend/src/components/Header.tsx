@@ -3,17 +3,24 @@ import { FaCompass, FaLightbulb, FaPlus, FaUser } from "react-icons/fa";
 import { IoMdSettings } from "react-icons/io";
 import { IoLogOut } from "react-icons/io5";
 import { Link, useNavigate } from "react-router";
+import { useSettingsModal } from "../context/SettingsContext";
 import { useLogout } from "../hooks/useAuth";
-import { useTheme } from "../hooks/useTheme";
-import SettingsModal from "./SettingsModal";
+import type { Theme } from "../hooks/useTheme";
 
-const Header = ({ username, userId }: { username: string; userId: string }) => {
+const Header = ({
+  username,
+  userId,
+  theme,
+}: {
+  username: string;
+  userId: string;
+  theme: Theme;
+}) => {
   const navigate = useNavigate();
   const { mutate: logout } = useLogout();
-  const { theme, setTheme } = useTheme();
+  const { openSettings } = useSettingsModal();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,9 +57,7 @@ const Header = ({ username, userId }: { username: string; userId: string }) => {
         <Link
           to="/create"
           aria-label="Create deck"
-          className={`min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover sm:px-4 ${
-            userId ? "inline-flex" : "hidden sm:inline-flex"
-          }`}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent-primary px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover sm:px-4"
         >
           <FaPlus aria-hidden="true" className="size-3.5" />
           <span className="hidden sm:inline">Create deck</span>
@@ -110,7 +115,7 @@ const Header = ({ username, userId }: { username: string; userId: string }) => {
                 <button
                   onClick={() => {
                     setIsMenuOpen(false);
-                    setIsSettingsOpen(true);
+                    openSettings();
                   }}
                   className="flex w-full items-center  gap-2 rounded-xl p-2 text-left text-sm text-text-muted transition hover:bg-bg-surface-hover"
                 >
@@ -134,28 +139,30 @@ const Header = ({ username, userId }: { username: string; userId: string }) => {
           </div>
         </div>
       ) : (
-        <div className="flex shrink-0 items-center justify-center gap-2 text-sm sm:gap-6">
+        <div className="flex shrink-0 items-center justify-center gap-2 text-sm sm:gap-3">
+          <button
+            type="button"
+            aria-label="Settings"
+            onClick={openSettings}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-bg-surface-hover px-3 py-2 font-medium text-text-primary transition-colors hover:border-accent-primary/50 hover:bg-bg-surface-hover"
+          >
+            <IoMdSettings className="size-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Settings</span>
+          </button>
           <Link
-            to="login"
+            to="/login"
             className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg border border-bg-surface-hover px-3 py-2 font-medium transition-colors hover:border-accent-primary/50 hover:bg-bg-surface-hover sm:px-5"
           >
             Login
           </Link>
           <Link
-            to="signup"
+            to="/signup"
             className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg bg-accent-primary px-3 py-2 font-medium text-white transition-colors hover:bg-accent-hover sm:px-5"
           >
             Sign up
           </Link>
         </div>
       )}
-
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        theme={theme}
-        onThemeChange={setTheme}
-      />
     </header>
   );
 };

@@ -21,6 +21,7 @@ const AppRoutes = () => {
     <Routes>
       <Route element={<MainLayout userId={user?.id} username={user?.name} />}>
         <Route path="/" element={<ExplorePage />} />
+        <Route path="/create" element={<MainPage />} />
         <Route
           element={
             <Protectedroute
@@ -29,7 +30,6 @@ const AppRoutes = () => {
             />
           }
         >
-          <Route path="/create" element={<MainPage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/profile/:userId/decks" element={<MyDecksPage />} />
           <Route path="/profile/:userId" element={<ProfilePage />} />
@@ -38,6 +38,7 @@ const AppRoutes = () => {
       </Route>
 
       <Route path="/deck/:deckId/take" element={<QuizPage />} />
+      <Route path="/quiz/guest" element={<QuizPage />} />
 
       <Route
         element={

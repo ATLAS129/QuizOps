@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createDeck,
   deleteDeck,
+  generateGuestDeck,
   generateMoreCards,
   getAllDecks,
   getAllUserDecks,
@@ -50,6 +51,7 @@ export function useGetCardsFromDeck(deckId: string) {
   return useQuery({
     queryKey: ["cards", deckId],
     queryFn: () => getCardsFromDeck(deckId),
+    enabled: Boolean(deckId),
   });
 }
 
@@ -59,7 +61,14 @@ export function useCreateDeck() {
     mutationFn: createDeck,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["decks"] });
+      queryClient.invalidateQueries({ queryKey: ["myDecks"] });
     },
+  });
+}
+
+export function useGenerateGuestDeck() {
+  return useMutation({
+    mutationFn: generateGuestDeck,
   });
 }
 

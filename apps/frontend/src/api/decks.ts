@@ -1,4 +1,47 @@
 import { apiFetch } from "../lib/fetchClient";
+import { getStoredGeminiApiKey } from "../hooks/useGeminiApiKey";
+
+const getGeminiKeyHeader = () => {
+  const apiKey = getStoredGeminiApiKey();
+  if (!apiKey) {
+    throw new Error("Please add your Gemini API key in Settings first.");
+  }
+  return { "x-gemini-api-key": apiKey };
+};
+
+export interface CreateDeckPayload {
+  url?: string;
+  prompt?: string;
+  file?: File | null;
+  questionType?: "Mixed" | "Multiple choice" | "True / False";
+  difficulty?: "Easy" | "Medium" | "Hard" | "Mixed";
+  numberOfQuestions?: "5" | "10" | "15" | "20";
+}
+
+const buildCreateDeckFormData = (data: CreateDeckPayload) => {
+  const formData = new FormData();
+
+  if (data.url) {
+    formData.append("url", data.url);
+  }
+  if (data.prompt) {
+    formData.append("prompt", data.prompt);
+  }
+  if (data.file) {
+    formData.append("file", data.file);
+  }
+  if (data.difficulty) {
+    formData.append("difficulty", data.difficulty);
+  }
+  if (data.questionType) {
+    formData.append("questionType", data.questionType);
+  }
+  if (data.numberOfQuestions) {
+    formData.append("numberOfQuestions", data.numberOfQuestions);
+  }
+
+  return formData;
+};
 
 export const getAllUserDecks = async (profileId: string, limit?: number) => {
   try {
@@ -56,45 +99,37 @@ export const getCardsFromDeck = async (deskId: string) => {
 
 export const generateMoreCards = async (deckId: string) => {
   try {
-    const res = await apiFetch(`/decks/${deckId}/more`, { method: "POST" });
+    const res = await apiFetch(`/decks/${deckId}/more`, {
+      method: "POST",
+      headers: getGeminiKeyHeader(),
+    });
     return res;
   } catch (err: any) {
     throw new Error(err.message);
   }
 };
 
-export const createDeck = async (data: {
-  url?: string;
-  prompt?: string;
-  file?: File | null;
-  questionType?: "Mixed" | "Multiple choice" | "True / False";
-  difficulty?: "Easy" | "Medium" | "Hard" | "Mixed";
-  numberOfQuestions?: "5" | "10" | "15" | "20";
-}) => {
+export const createDeck = async (data: CreateDeckPayload) => {
   try {
-    const formData = new FormData();
-
-    if (data.url) {
-      formData.append("url", data.url);
-    }
-    if (data.prompt) {
-      formData.append("prompt", data.prompt);
-    }
-    if (data.file) {
-      formData.append("file", data.file);
-    }
-    if (data.difficulty) {
-      formData.append("difficulty", data.difficulty);
-    }
-    if (data.questionType) {
-      formData.append("questionType", data.questionType);
-    }
-    if (data.numberOfQuestions) {
-      formData.append("numberOfQuestions", data.numberOfQuestions);
-    }
     const res = await apiFetch("/decks", {
       method: "POST",
-      body: formData,
+      headers: getGeminiKeyHeader(),
+      body: buildCreateDeckFormData(data),
+    });
+
+    return res;
+  } catch (err: any) {
+    throw new Error(err.message);
+  }
+};
+
+export const generateGuestDeck = async (data: CreateDeckPayload) => {
+  try {
+    const res = await apiFetch("/decks/generate", {
+      method: "POST",
+      headers: getGeminiKeyHeader(),
+      body: buildCreateDeckFormData(data),
+      skipAuthRefresh: true,
     });
 
     return res;

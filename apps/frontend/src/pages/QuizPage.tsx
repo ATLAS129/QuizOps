@@ -11,6 +11,7 @@ import {
 import { useNavigate, useParams } from "react-router";
 import { useGetCardsFromDeck, useUpdateDeck } from "../hooks/useDecks";
 import { formatTime } from "../lib/formatTime";
+import { getGuestQuiz } from "../lib/guestQuiz";
 import { QuizPageSkeleton } from "../components/PageSkeletons";
 
 type Card = {
@@ -44,7 +45,8 @@ const isTrueFalseCard = (card: Card) =>
   card.options.includes("False");
 
 const QuizPage = () => {
-  const { deckId = "" } = useParams() as { deckId: string };
+  const { deckId = "" } = useParams() as { deckId?: string };
+  const isGuestQuiz = !deckId;
   const navigate = useNavigate();
   const {
     data: cardsFetch,
@@ -63,16 +65,20 @@ const QuizPage = () => {
   const answeringRef = useRef(false);
 
   useEffect(() => {
-    if (!cardsFetch?.cards?.length) return;
+    const sourceCards = isGuestQuiz
+      ? getGuestQuiz()?.cards
+      : (cardsFetch?.cards as Card[] | undefined);
 
-    setCards(shuffleArray(cardsFetch.cards as Card[]));
+    if (!sourceCards?.length) return;
+
+    setCards(shuffleArray(sourceCards));
     setCurrentQuestionIndex(0);
     setAnswerHistory([]);
     setIsQuizFinished(false);
     setStartTime(Date.now());
     setSeconds(0);
     answeringRef.current = false;
-  }, [cardsFetch]);
+  }, [cardsFetch, isGuestQuiz]);
 
   useEffect(() => {
     if (isQuizFinished || startTime === null) return undefined;
@@ -129,22 +135,24 @@ const QuizPage = () => {
       : seconds;
 
     setIsQuizFinished(true);
-    completeDeck({
-      deckId,
-      data: {
-        isCompleted: true,
-        correctAnswersCompleted: nextAnswerHistory.filter(
-          (answer) => answer.isCorrect,
-        ).length,
-        completionDuration,
-        completedAt: new Date(),
-      },
-    });
+    if (!isGuestQuiz) {
+      completeDeck({
+        deckId,
+        data: {
+          isCompleted: true,
+          correctAnswersCompleted: nextAnswerHistory.filter(
+            (answer) => answer.isCorrect,
+          ).length,
+          completionDuration,
+          completedAt: new Date(),
+        },
+      });
+    }
   };
 
-  if (isLoading) return <QuizPageSkeleton />;
+  if (!isGuestQuiz && isLoading) return <QuizPageSkeleton />;
 
-  if (isError) {
+  if (!isGuestQuiz && isError) {
     console.log(error);
     return (
       <div className="flex min-h-[70svh] flex-col items-center justify-center gap-3 px-5 text-center">
@@ -167,17 +175,21 @@ const QuizPage = () => {
   if (!cards.length) {
     return (
       <div className="flex min-h-[70svh] flex-col items-center justify-center gap-3 px-5 text-center">
-        <p className="text-lg font-semibold">This quiz has no questions</p>
+        <p className="text-lg font-semibold">
+          {isGuestQuiz ? "No guest quiz found" : "This quiz has no questions"}
+        </p>
         <p className="text-sm text-text-muted">
-          Return to the deck and try again later.
+          {isGuestQuiz
+            ? "Create a quiz first using your Gemini API key in Settings."
+            : "Return to the deck and try again later."}
         </p>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => (isGuestQuiz ? navigate("/create") : navigate(-1))}
           className="mt-2 inline-flex items-center gap-2 rounded-xl bg-accent-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-hover"
         >
           <FaArrowLeft className="text-xs" />
-          Go back
+          {isGuestQuiz ? "Create a quiz" : "Go back"}
         </button>
       </div>
     );
@@ -228,11 +240,11 @@ const QuizPage = () => {
           <div className="flex flex-col gap-3 border-t border-border-color p-5 sm:flex-row sm:justify-end sm:p-7">
             <button
               type="button"
-              onClick={() => navigate(-1)}
+              onClick={() => (isGuestQuiz ? navigate("/create") : navigate(-1))}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-color px-5 py-2.5 text-sm font-medium transition hover:bg-bg-surface-hover"
             >
               <FaArrowLeft className="text-xs" />
-              Back to deck
+              {isGuestQuiz ? "Create another quiz" : "Back to deck"}
             </button>
             <button
               type="button"
@@ -377,8 +389,9 @@ const QuizPage = () => {
       </section>
 
       <p className="px-1 text-center text-xs text-text-muted">
-        Choose the best answer to continue. Your progress is saved when you
-        finish.
+        {isGuestQuiz
+          ? "Choose the best answer to continue. This guest quiz is stored only in your browser."
+          : "Choose the best answer to continue. Your progress is saved when you finish."}
       </p>
     </main>
   );
