@@ -13,9 +13,9 @@ const SignupPage = () => {
     repeatPassword: "",
   });
 
-  const { mutate } = useSignup();
+  const { mutate, isPending } = useSignup();
 
-  async function handleSubmit(e: any) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     mutate(formData, { onSuccess: () => navigate("/", { replace: true }) });
@@ -26,6 +26,7 @@ const SignupPage = () => {
       handleSubmit={handleSubmit}
       formData={formData}
       setFormData={setFormData}
+      isPending={isPending}
     />
   );
 };

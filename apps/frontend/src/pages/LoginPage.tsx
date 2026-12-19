@@ -8,9 +8,9 @@ const LoginPage = () => {
 
   const [formData, setFormData] = useState({ email: "", password: "" });
 
-  const { mutate } = useLogin();
+  const { mutate, isPending } = useLogin();
 
-  async function handleSubmit(e: any) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     mutate(formData, { onSuccess: () => navigate("/", { replace: true }) });
@@ -21,6 +21,7 @@ const LoginPage = () => {
       handleSubmit={handleSubmit}
       formData={formData}
       setFormData={setFormData}
+      isPending={isPending}
     />
   );
 };
