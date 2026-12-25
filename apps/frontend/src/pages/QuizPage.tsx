@@ -155,7 +155,7 @@ const QuizPage = () => {
   if (!isGuestQuiz && isError) {
     console.log(error);
     return (
-      <div className="flex min-h-[70svh] flex-col items-center justify-center gap-3 px-5 text-center">
+      <div className="flex h-dvh flex-col items-center justify-center gap-3 overflow-hidden px-5 text-center">
         <p className="text-lg font-semibold">Unable to load this quiz</p>
         <p className="max-w-md text-sm text-text-muted">
           {(error as Error)?.message || "Please try again."}
@@ -174,7 +174,7 @@ const QuizPage = () => {
 
   if (!cards.length) {
     return (
-      <div className="flex min-h-[70svh] flex-col items-center justify-center gap-3 px-5 text-center">
+      <div className="flex h-dvh flex-col items-center justify-center gap-3 overflow-hidden px-5 text-center">
         <p className="text-lg font-semibold">
           {isGuestQuiz ? "No guest quiz found" : "This quiz has no questions"}
         </p>
@@ -325,62 +325,66 @@ const QuizPage = () => {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-3xl flex-col gap-4 px-4 pb-8 pt-2 text-left sm:px-0 sm:pt-0">
-      <header className="flex items-center justify-between gap-4 px-1 py-1">
+    <main className="mx-auto flex h-dvh w-full max-w-4xl flex-col gap-3 overflow-hidden px-4 py-3 text-left sm:gap-4 sm:px-6 sm:py-4">
+      <header className="flex shrink-0 items-center justify-between gap-4 px-1">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-text-muted transition hover:bg-bg-surface-hover hover:text-text-primary"
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-text-muted transition hover:bg-bg-surface-hover hover:text-text-primary"
         >
           <FaArrowLeft className="text-xs" />
           Exit quiz
         </button>
-        <div className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-bg-surface px-3 py-2 text-sm font-semibold text-text-primary">
+        <div className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-bg-surface px-3 py-1.5 text-sm font-semibold text-text-primary">
           <FaClock className="text-xs text-accent-primary" />
           {formatTime(seconds)}
         </div>
       </header>
 
-      <section className="rounded-3xl border border-white/10 bg-bg-surface p-4 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-text-muted">
-          <span>
-            {isTrueFalseCard(currentCard) ? "True / False" : "Multiple choice"}
-          </span>
-          <span>
-            Question {currentQuestionIndex + 1} of {cards.length}
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-label="Quiz progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-          className="mt-3 h-1.5 overflow-hidden rounded-full bg-bg-surface-hover"
-        >
+      <section className="flex min-h-0 flex-1 flex-col justify-between rounded-3xl border border-white/10 bg-bg-surface p-4 sm:p-6 md:p-8">
+        <div className="shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-text-muted">
+            <span>
+              {isTrueFalseCard(currentCard) ? "True / False" : "Multiple choice"}
+            </span>
+            <span>
+              Question {currentQuestionIndex + 1} of {cards.length}
+            </span>
+          </div>
           <div
-            className="h-full rounded-full bg-accent-primary transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
+            role="progressbar"
+            aria-label="Quiz progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-surface-hover"
+          >
+            <div
+              className="h-full rounded-full bg-accent-primary transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
         </div>
-        <h1 className="mt-6 max-w-2xl wrap-break-word text-2xl font-semibold leading-tight tracking-tight text-text-primary sm:mt-8 sm:text-4xl sm:leading-tight">
-          {currentCard.question}
-        </h1>
+        <div className="flex min-h-0 flex-1 items-center py-3">
+          <h1 className="max-w-3xl wrap-break-word text-[clamp(1.25rem,3.2vw,2.25rem)] font-semibold leading-tight tracking-tight text-text-primary">
+            {currentCard.question}
+          </h1>
+        </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid shrink-0 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {currentAnswers.map((answer, index) => (
           <button
             key={answer}
             type="button"
             disabled={answeringRef.current}
             onClick={() => handleAnswer(answer)}
-            className="group flex min-h-20 min-w-0 items-center gap-3 rounded-2xl border border-border-color bg-bg-surface p-4 text-left transition hover:border-accent-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-24 sm:gap-4 sm:p-5"
+            className="group flex min-h-[clamp(3.25rem,9vh,6rem)] min-w-0 items-center gap-3 rounded-2xl border border-border-color bg-bg-surface px-3.5 py-2.5 text-left transition hover:border-accent-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-not-allowed disabled:opacity-60 sm:gap-4 sm:px-5 sm:py-3"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-bg-background text-sm font-semibold text-text-muted transition group-hover:bg-accent-primary group-hover:text-white">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-bg-background text-xs font-semibold text-text-muted transition group-hover:bg-accent-primary group-hover:text-white sm:size-9 sm:text-sm">
               {String.fromCharCode(65 + index)}
             </span>
-            <span className="min-w-0 flex-1 wrap-break-word text-base font-medium leading-6 text-text-primary sm:text-lg">
+            <span className="min-w-0 flex-1 wrap-break-word text-[clamp(0.9rem,1.6vw,1.125rem)] font-medium leading-snug text-text-primary">
               {answer}
             </span>
             <FaArrowRight className="ml-auto shrink-0 text-xs text-text-muted opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100" />
@@ -388,7 +392,7 @@ const QuizPage = () => {
         ))}
       </section>
 
-      <p className="px-1 text-center text-xs text-text-muted">
+      <p className="shrink-0 px-1 text-center text-xs text-text-muted">
         {isGuestQuiz
           ? "Choose the best answer to continue. This guest quiz is stored only in your browser."
           : "Choose the best answer to continue. Your progress is saved when you finish."}
